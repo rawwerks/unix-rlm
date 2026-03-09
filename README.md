@@ -52,6 +52,8 @@ All configuration is via environment variables. The LLM never sees these.
 | `RLM_MAX_ITERATIONS` | `15` | Max loop iterations per invocation |
 | `RLM_MAX_DEPTH` | `3` | Max recursion depth |
 | `RLM_MAX_TOKENS` | `16384` | Max tokens per LLM response |
+| `RLM_ISOLATION` | `bwrap` | Sandbox for child processes: `bwrap` or `none` |
+| `RLM_PROJECT_DIR` | `$(pwd)` | Directory to overlay when `RLM_ISOLATION=bwrap` |
 
 ## Installation
 
@@ -74,7 +76,7 @@ docker build -t rlm .
 docker run -e OPENROUTER_API_KEY="sk-or-v1-..." rlm "What is 2 + 2?"
 ```
 
-The image includes bash, jq, curl, python3, and git.
+The image includes bash, jq, curl, python3, git, and bubblewrap.
 
 ### From source
 
@@ -94,7 +96,7 @@ Or install system-wide:
 
 **Required:** bash (4+), jq, curl
 
-**Optional:** python3, git (included in the Docker image)
+**Optional:** python3, git, bubblewrap (all included in the Docker image)
 
 **API key:** An [OpenRouter](https://openrouter.ai/) API key. Set `OPENROUTER_API_KEY` or write it to `/etc/rlm/api-key`.
 
@@ -103,10 +105,10 @@ Or install system-wide:
 Unit tests use a mock LLM (no API key needed). E2E tests make real API calls.
 
 ```bash
-# Unit tests -- 67 tests, all mocked
+# Unit tests -- mocked, no API key needed
 bats test/
 
-# E2E tests -- 9 tests, requires OPENROUTER_API_KEY
+# E2E tests -- requires OPENROUTER_API_KEY
 bats e2e/
 
 # Specific test file
@@ -120,12 +122,12 @@ Test dependencies: [BATS](https://github.com/bats-core/bats-core) (Bash Automate
 ```
 unix-rlm/
   bin/rlm               # the script -- self-contained
-  test/                  # BATS unit tests (67 tests, mock LLM)
+  test/                  # BATS unit tests (mock LLM)
     test_helper.bash
     *.bats
     fixtures/            # mock LLM response fixtures
     lib/                 # vendored BATS libraries
-  e2e/                   # BATS E2E tests (9 tests, real LLM)
+  e2e/                   # BATS E2E tests (real LLM)
     e2e_helper.bash
     *.bats
   eval/                  # TypeScript eval harness
@@ -185,6 +187,12 @@ See [EVAL_PLAN.md](../EVAL_PLAN.md) for full details.
 ## Security
 
 `rlm` executes LLM-generated code with the same privileges as the calling user. When deployed on a managed VM (e.g., a Firecracker microVM), the VM is the security boundary. On other platforms, the operator is responsible for isolation (container, VM, etc.). Do not run `rlm` with elevated privileges on a shared system without appropriate sandboxing.
+
+### Filesystem isolation
+
+When a child `rlm` is spawned (depth > 0), it re-execs itself inside [bubblewrap](https://github.com/containers/bubblewrap) with an overlayfs on `RLM_PROJECT_DIR`. The child can read the parent's files, but writes are captured in a private overlay — parallel children cannot conflict with each other or corrupt the parent's data. The `/rlm/tree` directory is bind-mounted writable through the sandbox so trace files and `RETURN` answer files remain visible to the parent.
+
+Set `RLM_ISOLATION=none` to disable. Requires `bwrap` on the host (included in the Docker image; `apt install bubblewrap` on Debian/Ubuntu).
 
 The API key is read from `OPENROUTER_API_KEY` or `/etc/rlm/api-key` at startup. It is sent only to the OpenRouter API endpoint.
 
