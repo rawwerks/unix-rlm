@@ -45,8 +45,4 @@ RUN mkdir -p /rlm/tree /context
 COPY bin/rlm bin/llm bin/_rlm-common.sh /usr/local/bin/
 RUN chmod +x /usr/local/bin/rlm /usr/local/bin/llm
 
-# Install plugins
-COPY plugins/ /usr/local/lib/rlm/plugins/
-ENV RLM_PLUGINS_DIR=/usr/local/lib/rlm/plugins
-
 ENTRYPOINT ["rlm"]

@@ -126,6 +126,9 @@ if [ "$RLM_DEPTH" -gt 0 ] \
 	&& [ -z "${_RLM_MOCK_DIR:-}" ] \
 	&& command -v bwrap >/dev/null 2>&1; then
 
+	# Default to / so the entire filesystem is overlaid if the root
+	# invocation did not export RLM_PROJECT_DIR. In normal operation the
+	# root process always sets RLM_PROJECT_DIR=$(pwd) before children run.
 	_RLM_PROJECT_DIR="${RLM_PROJECT_DIR:-/}"
 	_RLM_TREE_ROOT="${_RLM_TREE_ROOT:-/rlm/tree}"
 
@@ -140,7 +143,7 @@ if [ "$RLM_DEPTH" -gt 0 ] \
 		--ro-bind / / \
 		--dev /dev \
 		--proc /proc \
-		--bind /tmp /tmp \
+		--bind /tmp /tmp \          # note: /tmp is writable; avoid RLM_PROJECT_DIR under /tmp
 		--bind "$_RLM_TREE_ROOT" "$_RLM_TREE_ROOT" \
 		--overlay-src "$_RLM_PROJECT_DIR" \
 		--tmp-overlay "$_RLM_PROJECT_DIR" \
