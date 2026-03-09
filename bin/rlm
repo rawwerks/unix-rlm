@@ -139,11 +139,14 @@ if [ "$RLM_DEPTH" -gt 0 ] \
 	# invisible tmpfs managed by bwrap itself. This avoids the
 	# nested-overlayfs problem inside Docker (overlay2 does not
 	# support overlayfs as an upper filesystem).
+	# Note: /tmp is bind-mounted writable, so avoid placing
+	# RLM_PROJECT_DIR under /tmp (the bind takes precedence over
+	# the overlay).
 	exec bwrap \
 		--ro-bind / / \
 		--dev /dev \
 		--proc /proc \
-		--bind /tmp /tmp \          # note: /tmp is writable; avoid RLM_PROJECT_DIR under /tmp
+		--bind /tmp /tmp \
 		--bind "$_RLM_TREE_ROOT" "$_RLM_TREE_ROOT" \
 		--overlay-src "$_RLM_PROJECT_DIR" \
 		--tmp-overlay "$_RLM_PROJECT_DIR" \
