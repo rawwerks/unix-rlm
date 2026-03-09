@@ -77,7 +77,6 @@ Your iterations are finite. Do not waste them — each one should make measurabl
 Each child rlm runs in an isolated overlay filesystem. Children can read
 the parent'\''s files but their writes are private — parallel children cannot
 conflict. To pass results back, use RETURN or write to /rlm/tree/ (shared).
-Write shared data to /context/ if other agents need to read it.
 
 ## Designing Delegation
 

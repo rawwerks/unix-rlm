@@ -53,6 +53,9 @@ teardown() {
 }
 
 # --- Mechanical invariant tests (no LLM, just bwrap) ---
+# These tests use --overlay (explicit upper/work dirs) rather than --tmp-overlay
+# (which rlm uses in production) so we can inspect the upper dir to verify
+# writes are captured. The E2E tests exercise the real --tmp-overlay code path.
 
 @test "bwrap mechanical: overlay captures writes to project dir" {
     if ! command -v bwrap >/dev/null 2>&1; then skip "bwrap not installed"; fi
