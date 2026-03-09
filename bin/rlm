@@ -127,25 +127,16 @@ if [ "$RLM_DEPTH" -gt 0 ] \
 	&& [ -z "${_RLM_MOCK_DIR:-}" ] \
 	&& command -v bwrap >/dev/null 2>&1; then
 
-	_RLM_BWRAP_UPPER=$(mktemp -d "/tmp/rlm-bwrap-$$.upper.XXXXXX")
-	_RLM_BWRAP_WORK=$(mktemp -d "/tmp/rlm-bwrap-$$.work.XXXXXX")
 	_RLM_PROJECT_DIR="${RLM_PROJECT_DIR:-/}"
-
 	_RLM_TREE_ROOT="${_RLM_TREE_ROOT:-/rlm/tree}"
 
 	export _RLM_IN_BWRAP=1
-	export _RLM_BWRAP_UPPER
 
-	# Re-exec inside bwrap:
-	#   - Bind the whole filesystem read-only as the base
-	#   - /tmp and /rlm/tree are writable (temp files, trace, answer files)
-	#   - Overlay the project directory (writes captured in UPPER)
-	#   - /dev, /proc are fresh
-	#
-	# --overlay syntax: RWSRC WORKDIR DEST
-	#   RWSRC   = host path for writes (our upper dir)
-	#   WORKDIR = empty dir on same fs as RWSRC (required by overlayfs)
-	#   DEST    = mount point inside sandbox
+	# Re-exec inside bwrap with an overlay on the project directory.
+	# Use --tmp-overlay so the overlay upper/work dirs live on an
+	# invisible tmpfs managed by bwrap itself. This avoids the
+	# nested-overlayfs problem inside Docker (overlay2 does not
+	# support overlayfs as an upper filesystem).
 	exec bwrap \
 		--ro-bind / / \
 		--dev /dev \
@@ -153,7 +144,7 @@ if [ "$RLM_DEPTH" -gt 0 ] \
 		--bind /tmp /tmp \
 		--bind "$_RLM_TREE_ROOT" "$_RLM_TREE_ROOT" \
 		--overlay-src "$_RLM_PROJECT_DIR" \
-		--overlay "$_RLM_BWRAP_UPPER" "$_RLM_BWRAP_WORK" "$_RLM_PROJECT_DIR" \
+		--tmp-overlay "$_RLM_PROJECT_DIR" \
 		-- "$0" "$@"
 fi
 
